@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#667eea">
+    <link rel="manifest" href="manifest.json">
+    <title>⚡ Express Denetim</title>
+
+    <style>
+        :root {
+            --bg-primary: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --bg-card-hover: rgba(255, 255, 255, 0.08);
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 15px;
+            position: relative;
+        }
+
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.15) 0%, transparent 50%);
+            z-index: -1;
+            animation: backgroundPulse 10s ease-in-out infinite;
+        }
+
+        @keyframes backgroundPulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-lg);
+            animation: fadeInDown 0.6s ease;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-3px);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--success-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Scan Button */
+        .scan-btn {
+            background: var(--primary-gradient);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        /* Camera Preview */
+        .camera-container {
+            display: none;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .camera-container.active {
+            display: block;
+            animation: fadeInScale 0.4s ease;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        #qr-video {
+            width: 100%;
+            display: block;
+            border-radius: 20px;
+            animation: fadeInUp 0.6s ease 0.1s both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #qr-reader {
+            width: 100%;
+            border-radius: 20px;
+        }
+
+        #qr-reader video {
+            width: 100% !important;
+            border-radius: 20px;
+            display: block;
+        }
+
+
+
+        .scan-btn:active {
+            transform: scale(0.98);
+        }
+
+        .scan-icon {
+            font-size: 4.5rem;
+            margin-bottom: 12px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .scan-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 30px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            animation: scaleIn 0.3s ease;
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .tup-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 25px;
+            animation: slideDown 0.4s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .quick-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn-quick {
+            padding: 20px;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-quick::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-quick:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-quick:active {
+            transform: scale(0.95);
+        }
+
+        .btn-uygun {
+            background: var(--success-gradient);
+            color: white;
+        }
+
+        .btn-uygun-degil {
+            background: var(--danger-gradient);
+            color: white;
+        }
+
+        .auto-timer {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(79, 172, 254, 0.1);
+            border: 1px solid rgba(79, 172, 254, 0.3);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .countdown {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #4facfe;
+            display: inline-block;
+            animation: countPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes countPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.2);
+            }
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-cancel {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            margin-top: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Records */
+        .records {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow-lg);
+            animation: fadeInUp 0.6s ease 0.2s both;
+        }
+
+        .records h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        .record {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .record:hover {
+            background: var(--bg-card-hover);
+            transform: translateX(5px);
+        }
+
+        .record-header {
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-uygun {
+            color: #4facfe;
+            font-weight: 700;
+        }
+
+        .status-uygun-degil {
+            color: #fa709a;
+            font-weight: 700;
+        }
+
+        .record-time {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 40px;
+            font-size: 1.1rem;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            background: var(--success-gradient);
+            color: white;
+            padding: 18px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 2000;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.05rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideDownBounce 0.5s ease;
+        }
+
+        @keyframes slideDownBounce {
+            0% {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+
+            60% {
+                transform: translateY(10px);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(0);
+            }
+        }
+
+        .toast.error {
+            background: var(--danger-gradient);
+        }
+
+        /* Progress Modal */
+        .progress-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 8px;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .tube-item {
+            aspect-ratio: 1;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .tube-item.checked {
+            background: var(--success-gradient);
+            border-color: #4facfe;
+            color: white;
+        }
+
+        .tube-item.unchecked {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--text-secondary);
+        }
+
+        .tube-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Mobile Optimization */
+        @media (max-width: 480px) {
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .tup-number {
+                font-size: 2rem;
+            }
+
+            .scan-icon {
+                font-size: 3.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>DEVA HOLDING - YANGIN TÜPÜ AYLIK KONTROL RAPORU</h1>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="totalInspected">0</div>
+                    <div class="stat-label">Kontrol Edilen</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="uygunCount">0</div>
+                    <div class="stat-label">Uygun</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="uygunDegilCount">0</div>
+                    <div class="stat-label">Uygun Değil</div>
+                </div>
+            </div>
+            <div style="margin-top: 15px; text-align: center;">
+                <button onclick="showProgressModal()"
+                    style="background: var(--primary-gradient); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                    📋 Tüp Listesi (Kalan: <span id="remainingCount">190</span>)
+                </button>
+            </div>
+        </div>
+
+        <div class="camera-container" id="cameraContainer">
+            <div id="qr-reader" style="width:100%"></div>
+        </div>
+
+        <div class="scan-btn" onclick="toggleCamera()" id="scanBtn">
+            <div class="scan-icon">📸</div>
+            <div class="scan-text" id="scanText">QR Kod Tara</div>
+        </div>
+
+        <div class="records">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                <h2 style="margin: 0;">📊 Kayıtlar</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button onclick="exportCSV()" class="btn"
+                        style="padding: 8px 16px; font-size: 0.9rem; background: #28a745; color: white; border-radius: 8px; border: none; cursor: pointer;">
+                        📥 CSV İndir
+                    </button>
+                    <button onclick="clearAllRecords()" class="btn"
+                        style="padding: 8px 16px; font-size: 0.9rem; background: var(--danger-gradient); color: white; border-radius: 8px; border: none; cursor: pointer;">
+                        🗑️ Tümünü Sil
+                    </button>
+                </div>
+            </div>
+            <input type="text" id="searchInput" placeholder="🔍 Ara (Tüp No, Durum, Açıklama...)"
+                onkeyup="searchRecords()"
+                style="width: 100%; padding: 10px; margin-bottom: 15px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+            <div id="recordsList"></div>
+        </div>
+    </div>
+
+    <!-- Quick Decision Modal -->
+    <div id="quickModal" class="modal">
+        <div class="modal-content">
+            <div class="tup-number" id="modalTupNo"></div>
+            <div class="quick-btns">
+                <button class="btn-quick btn-uygun" onclick="quickSave('UYGUN')">
+                    ✅ UYGUN
+                </button>
+                <button class="btn-quick btn-uygun-degil" onclick="showDetailForm()">
+                    ❌ UYGUN DEĞİL
+                </button>
+            </div>
+            <div class="auto-timer">
+                <span class="countdown" id="countdown">3</span> saniyede otomatik UYGUN
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Form Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="tup-number" id="detailTupNo"></div>
+            <div class="form-group">
+                <label>Sorun Açıklaması *</label>
+                <textarea id="aciklama" rows="4" placeholder="Örn: Manometre basıncı düşük" required></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveWithDetail()">💾 Kaydet</button>
+            <button class="btn btn-cancel" onclick="closeDetailForm()">İptal</button>
+        </div>
+    </div>
+
+    <!-- Progress Modal -->
+    <div id="progressModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <h2 style="margin-bottom: 20px; text-align: center;">📋 Tüp Durumu (TÜP-001 ~ TÜP-190)</h2>
+            <div style="text-align: center; margin-bottom: 15px; color: var(--text-secondary);">
+                <span style="color: #4facfe;">●</span> Kontrol Edildi &nbsp;&nbsp;
+                <span style="color: var(--text-secondary);">●</span> Bekliyor
+            </div>
+            <div class="progress-grid" id="progressGrid"></div>
+            <button class="btn btn-cancel" onclick="closeProgressModal()" style="margin-top: 20px;">Kapat</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <script>
+        let records = JSON.parse(localStorage.getItem('ytExpressRecords') || '[]');
+        let currentTupNo = '';
+        let autoSaveTimer = null;
+        let countdownTimer = null;
+        let html5QrCode = null;
+        let isCameraActive = false;
+
+        renderRecords();
+        updateStats();
+
+        async function toggleCamera() {
+            if (isCameraActive) {
+                stopCamera();
+            } else {
+                startCamera();
+            }
+        }
+
+        async function startCamera() {
+            try {
+                html5QrCode = new Html5Qrcode("qr-reader");
+
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    {
+                        fps: 10,
+                        qrbox: { width: 250, height: 250 }
+                    },
+                    (decodedText) => {
+                        currentTupNo = decodedText;
+                        stopCamera();
+                        showQuickModal();
+                    },
+                    (errorMessage) => {
+                        // Scanning errors are normal, ignore
+                    }
+                );
+
+                document.getElementById('cameraContainer').classList.add('active');
+                document.getElementById('scanText').textContent = 'Kamerayı Kapat';
+                document.getElementById('scanBtn').style.background = 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)';
+                isCameraActive = true;
+            } catch (err) {
+                showToast('❌ Kamera erişimi reddedildi', 'error');
+                console.error(err);
+            }
+        }
+
+        function stopCamera() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode.clear();
+                    document.getElementById('cameraContainer').classList.remove('active');
+                    document.getElementById('scanText').textContent = 'QR Kod Tara';
+                    document.getElementById('scanBtn').style.background = '';
+                    isCameraActive = false;
+                }).catch(err => console.error(err));
+            }
+        }
+
+        function showQuickModal() {
+            document.getElementById('modalTupNo').textContent = currentTupNo;
+            document.getElementById('quickModal').classList.add('show');
+
+            let count = 3;
+            document.getElementById('countdown').textContent = count;
+
+            countdownTimer = setInterval(() => {
+                count--;
+                document.getElementById('countdown').textContent = count;
+                if (count <= 0) clearInterval(countdownTimer);
+            }, 1000);
+
+            autoSaveTimer = setTimeout(() => {
+                quickSave('UYGUN');
+            }, 3000);
+        }
+
+        function quickSave(durum) {
+            clearTimeout(autoSaveTimer);
+            clearInterval(countdownTimer);
+
+            // Check if tube already inspected
+            const alreadyInspected = records.some(r => r.tupNo === currentTupNo);
+            if (alreadyInspected) {
+                document.getElementById('quickModal').classList.remove('show');
+                showToast('⚠️ ' + currentTupNo + ' zaten kontrol edilmiş!', 'error');
+                return;
+            }
+
+            const record = {
+                id: Date.now(),
+                tarih: new Date().toISOString(),
+                tupNo: currentTupNo,
+                durum: durum,
+                aciklama: '-'
+            };
+
+            records.unshift(record);
+            localStorage.setItem('ytExpressRecords', JSON.stringify(records));
+
+            document.getElementById('quickModal').classList.remove('show');
+            showToast('✅ ' + currentTupNo + ' - ' + durum, 'success');
+
+            renderRecords();
+            updateStats();
+        }
+
+        function showDetailForm() {
+            clearTimeout(autoSaveTimer);
+            clearInterval(countdownTimer);
+
+            document.getElementById('quickModal').classList.remove('show');
+            document.getElementById('detailTupNo').textContent = currentTupNo;
+            document.getElementById('aciklama').value = '';
+            document.getElementById('detailModal').classList.add('show');
+        }
+
+        function saveWithDetail() {
+            const aciklama = document.getElementById('aciklama').value.trim();
+
+            if (!aciklama) {
+                showToast('❌ Açıklama zorunludur!', 'error');
+                return;
+            }
+
+            // Check if tube already inspected
+            const alreadyInspected = records.some(r => r.tupNo === currentTupNo);
+            if (alreadyInspected) {
+                document.getElementById('detailModal').classList.remove('show');
+                showToast('⚠️ ' + currentTupNo + ' zaten kontrol edilmiş!', 'error');
+                return;
+            }
+
+            const record = {
+                id: Date.now(),
+                tarih: new Date().toISOString(),
+                tupNo: currentTupNo,
+                durum: 'UYGUN DEĞİL',
+                aciklama: aciklama
+            };
+
+            records.unshift(record);
+            localStorage.setItem('ytExpressRecords', JSON.stringify(records));
+
+            document.getElementById('detailModal').classList.remove('show');
+            showToast('✅ ' + currentTupNo + ' - UYGUN DEĞİL kaydedildi', 'success');
+
+            renderRecords();
+            updateStats();
+        }
+
+        function closeDetailForm() {
+            document.getElementById('detailModal').classList.remove('show');
+        }
+
+        function renderRecords() {
+            const container = document.getElementById('recordsList');
+
+            if (records.length === 0) {
+                container.innerHTML = '<div class="empty">📭 Henüz kayıt yok</div>';
+                return;
+            }
+
+            container.innerHTML = records.map(r => `
+                <div class="record">
+                    <div class="record-header">
+                        <span>${r.tupNo}</span>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span class="${r.durum === 'UYGUN' ? 'status-uygun' : 'status-uygun-degil'}">
+                                ${r.durum}
+                            </span>
+                            <button onclick="deleteRecord(${r.id})" style="background: transparent; border: none; color: #fa709a; cursor: pointer; font-size: 1.2rem;" title="Sil">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                    ${r.aciklama !== '-' ? '<div>' + r.aciklama + '</div>' : ''}
+                    <div class="record-time">${formatTime(r.tarih)}</div>
+                </div>
+            `).join('');
+        }
+
+        function searchRecords() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const container = document.getElementById('recordsList');
+
+            if (!searchTerm) {
+                renderRecords();
+                return;
+            }
+
+            const filtered = records.filter(r =>
+                r.tupNo.toLowerCase().includes(searchTerm) ||
+                r.durum.toLowerCase().includes(searchTerm) ||
+                r.aciklama.toLowerCase().includes(searchTerm)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty">🔍 Sonuç bulunamadı</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(r => `
+                <div class="record">
+                    <div class="record-header">
+                        <span>${r.tupNo}</span>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span class="${r.durum === 'UYGUN' ? 'status-uygun' : 'status-uygun-degil'}">
+                                ${r.durum}
+                            </span>
+                            <button onclick="deleteRecord(${r.id})" style="background: transparent; border: none; color: #fa709a; cursor: pointer; font-size: 1.2rem;" title="Sil">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                    ${r.aciklama !== '-' ? '<div>' + r.aciklama + '</div>' : ''}
+                    <div class="record-time">${formatTime(r.tarih)}</div>
+                </div>
+            `).join('');
+        }
+
+        function deleteRecord(id) {
+            if (!confirm('Bu kaydı silmek istediğinizden emin misiniz?')) return;
+
+            records = records.filter(r => r.id !== id);
+            localStorage.setItem('ytExpressRecords', JSON.stringify(records));
+
+            showToast('✅ Kayıt silindi', 'success');
+            renderRecords();
+            updateStats();
+        }
+
+        function clearAllRecords() {
+            if (!confirm('TÜM kayıtları silmek istediğinizden emin misiniz? Bu işlem geri alınamaz!')) return;
+
+            records = [];
+            localStorage.setItem('ytExpressRecords', JSON.stringify(records));
+
+            showToast('✅ Tüm kayıtlar silindi', 'success');
+            renderRecords();
+            updateStats();
+        }
+
+        function exportCSV() {
+            if (records.length === 0) {
+                showToast('❌ Dışa aktarılacak kayıt yok!', 'error');
+                return;
+            }
+
+            // Prepare data for Excel
+            const data = [
+                ['DEVA HOLDING - YANGIN TÜPÜ AYLIK KONTROL RAPORU'],
+                ['Oluşturulma Tarihi: ' + new Date().toLocaleDateString('tr-TR')],
+                [],
+                ['Tarih', 'Tüp No', 'Durum', 'Açıklama']
+            ];
+
+            records.forEach(r => {
+                data.push([
+                    new Date(r.tarih).toLocaleDateString('tr-TR'),  // DATE ONLY!
+                    r.tupNo,
+                    r.durum,
+                    r.aciklama
+                ]);
+            });
+
+            // Create workbook and worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(data);
+
+            // Set column widths
+            ws['!cols'] = [
+                { wch: 15 },  // Tarih (narrower, no time!)
+                { wch: 12 },  // Tüp No
+                { wch: 15 },  // Durum
+                { wch: 50 }   // Açıklama (wider for details)
+            ];
+
+            // Merge title cells
+            ws['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } }
+            ];
+
+            // 🎨 PROFESSIONAL STYLING
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const cell_ref = XLSX.utils.encode_cell({ c: C, r: R });
+                    if (!ws[cell_ref]) continue;
+                    if (!ws[cell_ref].s) ws[cell_ref].s = {};
+
+                    if (R === 0) { // Title row - Purple gradient
+                        ws[cell_ref].s = {
+                            font: { bold: true, sz: 16, color: { rgb: "FFFFFF" } },
+                            fill: { fgColor: { rgb: "667EEA" } },
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } }
+                        };
+                    } else if (R === 1) { // Date row - Light purple
+                        ws[cell_ref].s = {
+                            font: { italic: true, sz: 11 },
+                            fill: { fgColor: { rgb: "E7E9FC" } },
+                            alignment: { horizontal: "center" }
+                        };
+                    } else if (R === 3) { // Header row - Dark purple, white text
+                        ws[cell_ref].s = {
+                            font: { bold: true, sz: 12, color: { rgb: "FFFFFF" } },
+                            fill: { fgColor: { rgb: "764BA2" } },
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: { top: { style: "medium" }, bottom: { style: "medium" }, left: { style: "thin" }, right: { style: "thin" } }
+                        };
+                    } else if (R > 3) { // Data rows
+                        const durum = data[R][2];
+                        ws[cell_ref].s = {
+                            font: { sz: 11 },
+                            alignment: { horizontal: C === 3 ? "left" : "center", vertical: "center" },
+                            border: {
+                                top: { style: "thin", color: { rgb: "CCCCCC" } },
+                                bottom: { style: "thin", color: { rgb: "CCCCCC" } },
+                                left: { style: "thin", color: { rgb: "CCCCCC" } },
+                                right: { style: "thin", color: { rgb: "CCCCCC" } }
+                            }
+                        };
+
+                        // Status column coloring
+                        if (C === 2) {
+                            if (durum === 'UYGUN') {
+                                ws[cell_ref].s.fill = { fgColor: { rgb: "D4EDDA" } }; // Green
+                                ws[cell_ref].s.font.color = { rgb: "155724" };
+                                ws[cell_ref].s.font.bold = true;
+                            } else if (durum === 'UYGUN DEĞİL') {
+                                ws[cell_ref].s.fill = { fgColor: { rgb: "F8D7DA" } }; // Red
+                                ws[cell_ref].s.font.color = { rgb: "721C24" };
+                                ws[cell_ref].s.font.bold = true;
+                            }
+                        }
+
+                        // Zebra striping - alternate row colors
+                        if (R % 2 === 0 && C !== 2) {
+                            ws[cell_ref].s.fill = { fgColor: { rgb: "F8F9FA" } }; // Light gray
+                        }
+                    }
+                }
+            }
+
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'Denetim Raporu');
+
+            // Generate Excel file
+            XLSX.writeFile(wb, `Yangin_Tupu_Denetim_${Date.now()}.xlsx`);
+
+            showToast('✅ Excel dosyası indirildi!', 'success');
+        }
+
+        function updateStats() {
+            const uygun = records.filter(r => r.durum === 'UYGUN').length;
+            const uygunDegil = records.filter(r => r.durum === 'UYGUN DEĞİL').length;
+            const totalInpected = uygun + uygunDegil;
+            const remaining = 190 - totalInpected;
+
+            document.getElementById('uygunCount').textContent = uygun;
+            document.getElementById('uygunDegilCount').textContent = uygunDegil;
+            document.getElementById('totalInspected').textContent = totalInpected;
+            document.getElementById('remainingCount').textContent = remaining;
+        }
+
+        function getInspectedTubes() {
+            const checked = new Set();
+            records.forEach(r => {
+                const match = r.tupNo.match(/\d+/);
+                if (match) {
+                    checked.add(parseInt(match[0]));
+                }
+            });
+            return checked;
+        }
+
+        function showProgressModal() {
+            const grid = document.getElementById('progressGrid');
+            const checkedTubes = getInspectedTubes();
+
+            let html = '';
+            for (let i = 1; i <= 190; i++) {
+                const isChecked = checkedTubes.has(i);
+                const className = isChecked ? 'checked' : 'unchecked';
+                const tupNo = 'TÜP-' + String(i).padStart(3, '0');
+                html += `<div class="tube-item ${className}" title="${tupNo}">${i}</div>`;
+            }
+
+            grid.innerHTML = html;
+            document.getElementById('progressModal').classList.add('show');
+        }
+
+        function closeProgressModal() {
+            document.getElementById('progressModal').classList.remove('show');
+        }
+
+        function formatTime(isoString) {
+            const d = new Date(isoString);
+            const time = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            return d.toLocaleDateString('tr-TR') + ' ' + time;
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast show ' + type;
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker not registered', err));
+            });
+        }
+    </script>
+</body>
+
+</html>

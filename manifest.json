@@ -1,0 +1,21 @@
+{
+    "name": "Deva Holding Yangın Tüpü Denetimi",
+    "short_name": "Denetim",
+    "description": "Yangın tüpü aylık denetim uygulaması",
+    "start_url": "/express-mode.html",
+    "display": "standalone",
+    "background_color": "#0f0f23",
+    "theme_color": "#667eea",
+    "icons": [
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}
